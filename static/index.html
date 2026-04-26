@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>🔥 Dynamic Wildfire Evacuation Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { margin:0; font-family:Arial; }
+        #map { height:100vh; }
+        .header {
+            position: absolute; top: 10px; left: 10px; z-index: 1000;
+            background: rgba(0,0,0,0.85); color: white; padding: 15px; border-radius: 10px;
+            box-shadow: 0 0 15px rgba(255,100,0,0.5);
+        }
+        button {
+            margin-top: 10px; padding: 12px 20px; font-size: 16px;
+            background: #ff4444; color: white; border: none; border-radius: 8px; cursor: pointer;
+        }
+        button:hover { background: #ff6666; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <div class="header">
+        <h2>🔥 Dynamic Wildfire Evacuation</h2>
+        <p><strong>Pune Live Dashboard</strong></p>
+        <button onclick="findSafestRoute()">Find My Safest Route</button>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize map
+        const map = L.map('map').setView([18.5204, 73.8567], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        let safestRouteLayer = null;
+        let dangerRoadsLayer = null;
+
+        async function loadDangerRoads() {
+            try {
+                const res = await fetch('/static/roads_with_danger_pune_latest.geojson');
+                if (!res.ok) return;
+                const data = await res.json();
+                dangerRoadsLayer = L.geoJSON(data, {
+                    style: feature => {
+                        const score = feature.properties.danger_score || 0.3;
+                        return {
+                            color: score > 0.7 ? '#ff0000' : score > 0.4 ? '#ffaa00' : '#00ff00',
+                            weight: 2.5,
+                            opacity: 0.85
+                        };
+                    }
+                }).addTo(map);
+            } catch(e) {}
+        }
+
+        async function findSafestRoute() {
+            // Clear old route
+            if (safestRouteLayer) map.removeLayer(safestRouteLayer);
+
+            // Call real API
+            const response = await fetch('/evacuate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lat: 18.5308, lon: 73.8478 })   // Pune Station example
+            });
+
+            const result = await response.json();
+
+            // Show alert
+            alert(`✅ Safest route calculated!\nTotal danger: ${result.total_danger_cost}\nSegments: ${result.num_segments}`);
+
+            // Load and draw the actual safest route
+            try {
+                const routeRes = await fetch('/static/safest_route_latest.geojson');
+                const routeData = await routeRes.json();
+                safestRouteLayer = L.geoJSON(routeData, {
+                    style: { color: '#00ccff', weight: 6, opacity: 0.9 }
+                }).addTo(map);
+                map.fitBounds(safestRouteLayer.getBounds());
+            } catch(e) {
+                console.log("Route GeoJSON not found yet");
+            }
+        }
+
+        // Load danger roads on start
+        loadDangerRoads();
+
+        console.log("%c✅ Full Dashboard Ready! Click the button to see the safest route.", "color:orange; font-size:16px");
+    </script>
+</body>
+</html>

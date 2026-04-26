@@ -1,0 +1,32 @@
+# Core - Updated for Python 3.13+ (Windows wheels)
+python-dotenv==1.0.1
+requests==2.32.3
+pandas
+numpy
+geopandas==1.0.1
+
+# OSMnx + road network
+osmnx==1.9.4
+networkx==3.4.2
+
+# Weather & fire simulation
+metpy==1.6.3
+
+# Database (later)
+psycopg2-binary==2.9.10
+sqlalchemy==2.0.36
+geoalchemy2==0.17.0
+
+# AI / GNN / Optimization
+torch==2.5.1
+torch-geometric==2.6.1
+deap==1.4.1
+
+# API & dashboard
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+redis==5.2.1
+
+# Utils
+python-dateutil==2.9.0.post0
+tqdm==4.67.1
